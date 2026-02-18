@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظم المذاكرة - Study Planner</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #d4af37; /* لون ذهبي */
+            --bg-creamy: #f9f7f2; /* لون سكري */
+            --white: #ffffff;
+            --text-dark: #3e3e3e;
+            --secondary: #6c757d;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-creamy);
+            color: var(--text-dark);
+            margin: 0;
+            padding-bottom: 80px; /* مساحة للشريط السفلي */
+        }
+
+        .container { max-width: 500px; margin: auto; padding: 20px; }
+
+        /* الصفحات */
+        .page { display: none; animation: slideIn 0.3s ease-out; }
+        .active-page { display: block; }
+
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* واجهة التسجيل */
+        .auth-card { background: var(--white); padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); text-align: center; margin-top: 50px; }
+        .auth-card i { font-size: 60px; color: var(--primary); margin-bottom: 20px; }
+        
+        input {
+            width: 100%; padding: 12px; margin: 10px 0; border: 1.5px solid #eee;
+            border-radius: 10px; box-sizing: border-box; font-size: 16px; outline-color: var(--primary);
+        }
+
+        button {
+            width: 100%; padding: 15px; border: none; border-radius: 12px;
+            background: var(--primary); color: white; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 10px;
+        }
+
+        /* شريط التنقل السفلي المسمى */
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%; background: var(--white);
+            display: flex; justify-content: space-around; padding: 10px 0;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.05); border-top: 1px solid #eee; z-index: 1000;
+        }
+        .nav-item { text-align: center; color: var(--secondary); cursor: pointer; flex: 1; font-size: 12px; }
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 3px; }
+        .nav-item.active-nav { color: var(--primary); font-weight: bold; }
+
+        /* الكروت والتقدم */
+        .subject-card {
+            background: var(--white); border-radius: 15px; padding: 18px; margin-bottom: 15px;
+            border-right: 6px solid var(--primary); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+        }
+        .progress-bar-bg { background: #eee; height: 12px; border-radius: 10px; margin: 10px 0; overflow: hidden; }
+        .progress-bar-fill { background: linear-gradient(90deg, #4caf50, #8bc34a); height: 100%; width: 0%; transition: 0.5s; }
+        
+        .stat-box { background: #fff9e6; padding: 15px; border-radius: 15px; text-align: center; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div id="page-auth" class="page active-page">
+        <div class="auth-card">
+            <i class="fas fa-user-graduate"></i>
+            <h2 id="auth-title">إنشاء حساب جديد</h2>
+            <input type="text" id="username" placeholder="اسم المستخدم">
+            <input type="password" id="password" placeholder="كلمة المرور">
+            <button onclick="handleAuth()" id="auth-btn">تسجيل دخول / إنشاء</button>
+            <p style="font-size: 12px; color: #888; margin-top: 15px;">سيتم حفظ بياناتك بالكامل في متصفحك برمز سري</p>
+        </div>
+    </div>
+
+    <div id="page-home" class="page">
+        <h2 id="welcome-user">أهلاً بك</h2>
+        <div class="stat-box">
+            <p>نسبة الإنجاز العام لجميع المواد:</p>
+            <h3 id="overall-percent">0%</h3>
+            <div class="progress-bar-bg"><div id="overall-fill" class="progress-bar-fill"></div></div>
+        </div>
+        <div id="subjects-list"></div>
+    </div>
+
+    <div id="page-add" class="page">
+        <h2><i class="fas fa-plus-circle"></i> إضافة خطة جديدة</h2>
+        <div class="auth-card" style="margin-top: 20px;">
+            <input type="text" id="sub-name" placeholder="اسم المادة (مثل: رياضيات)">
+            <input type="number" id="sub-chapters" placeholder="عدد الفصول أو الدروس">
+            <input type="number" id="sub-days" placeholder="عدد الأيام المتبقية للاختبار">
+            <button onclick="addNewSubject()">إنشاء الخطة الدراسية</button>
+        </div>
+    </div>
+
+    <div id="page-exams" class="page">
+        <h2><i class="fas fa-calendar-alt"></i> مواعيد الاختبارات</h2>
+        <div id="exams-list"></div>
+    </div>
+
+</div>
+
+<div id="nav-bar" class="bottom-nav" style="display: none;">
+    <div class="nav-item active-nav" id="nav-home" onclick="navTo('page-home')">
+        <i class="fas fa-home"></i>الرئيسية
+    </div>
+    <div class="nav-item" id="nav-add" onclick="navTo('page-add')">
+        <i class="fas fa-plus-square"></i>إضافة خطة
+    </div>
+    <div class="nav-item" id="nav-exams" onclick="navTo('page-exams')">
+        <i class="fas fa-clock"></i>المواعيد
+    </div>
+    <div class="nav-item" onclick="logout()">
+        <i class="fas fa-sign-out-alt"></i>خروج
+    </div>
+</div>
+
+<script>
+    let loggedInUser = null;
+    let usersData = JSON.parse(localStorage.getItem('study_planner_users')) || {};
+
+    // نظام التسجيل والدخول
+    function handleAuth() {
+        const user = document.getElementById('username').value;
+        const pass = document.getElementById('password').value;
+
+        if(!user || !pass) return alert("يرجى إكمال البيانات");
+
+        if(!usersData[user]) {
+            // إنشاء مستخدم جديد
+            usersData[user] = { password: pass, subjects: [] };
+            alert("تم إنشاء حساب جديد بنجاح!");
+        } else if(usersData[user].password !== pass) {
+            return alert("كلمة المرور خاطئة!");
+        }
+
+        loggedInUser = user;
+        localStorage.setItem('study_planner_users', JSON.stringify(usersData));
+        loginSuccess();
+    }
+
+    function loginSuccess() {
+        document.getElementById('page-auth').classList.remove('active-page');
+        document.getElementById('nav-bar').style.display = 'flex';
+        document.getElementById('welcome-user').innerText = `أهلاً، ${loggedInUser} 👋`;
+        navTo('page-home');
+    }
+
+    function logout() { location.reload(); }
+
+    // التنقل بين الصفحات
+    function navTo(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+        document.getElementById(pageId).classList.add('active-page');
+        
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active-nav'));
+        if(pageId === 'page-home') { renderHome(); document.getElementById('nav-home').classList.add('active-nav'); }
+        if(pageId === 'page-add') document.getElementById('nav-add').classList.add('active-nav');
+        if(pageId === 'page-exams') { renderExams(); document.getElementById('nav-exams').classList.add('active-nav'); }
+    }
+
+    // إضافة مادة
+    function addNewSubject() {
+        const name = document.getElementById('sub-name').value;
+        const chapters = parseInt(document.getElementById('sub-chapters').value);
+        const days = parseInt(document.getElementById('sub-days').value);
+
+        if(name && chapters && days) {
+            const dailyRate = (chapters / days).toFixed(1);
+            usersData[loggedInUser].subjects.push({
+                id: Date.now(), name, total: chapters, done: 0, daysLeft: days, rate: dailyRate
+            });
+            localStorage.setItem('study_planner_users', JSON.stringify(usersData));
+            navTo('page-home');
+            // تنظيف الخانات
+            document.getElementById('sub-name').value = '';
+            document.getElementById('sub-chapters').value = '';
+            document.getElementById('sub-days').value = '';
+        }
+    }
+
+    function updateProgress(id) {
+        const sub = usersData[loggedInUser].subjects.find(s => s.id === id);
+        if(sub.done < sub.total) sub.done++;
+        localStorage.setItem('study_planner_users', JSON.stringify(usersData));
+        renderHome();
+    }
+
+    function deleteSubject(id) {
+        if(confirm("هل متأكد من حذف هذه المادة؟")) {
+            usersData[loggedInUser].subjects = usersData[loggedInUser].subjects.filter(s => s.id !== id);
+            localStorage.setItem('study_planner_users', JSON.stringify(usersData));
+            renderHome();
+        }
+    }
+
+    function renderHome() {
+        const list = document.getElementById('subjects-list');
+        list.innerHTML = '';
+        let tDone = 0, tTotal = 0;
+
+        usersData[loggedInUser].subjects.forEach(s => {
+            tDone += s.done; tTotal += s.total;
+            const percent = (s.done / s.total * 100).toFixed(0);
+            list.innerHTML += `
+                <div class="subject-card">
+                    <div style="display:flex; justify-content:space-between">
+                        <strong>${s.name}</strong>
+                        <i class="fas fa-trash" style="color:#ffb3b3; cursor:pointer" onclick="deleteSubject(${s.id})"></i>
+                    </div>
+                    <p style="font-size:13px; color:var(--secondary)">الهدف: ${s.rate} درس يومياً</p>
+                    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${percent}%"></div></div>
+                    <button style="padding:10px; font-size:14px; background:#f8f9fa; color:#333; border:1px solid #ddd" onclick="updateProgress(${s.id})">✅ أنجزت درساً (${s.done}/${s.total})</button>
+                </div>`;
+        });
+
+        const overall = tTotal > 0 ? (tDone / tTotal * 100).toFixed(1) : 0;
+        document.getElementById('overall-percent').innerText = overall + '%';
+        document.getElementById('overall-fill').style.width = overall + '%';
+    }
+
+    function renderExams() {
+        const list = document.getElementById('exams-list');
+        list.innerHTML = '';
+        usersData[loggedInUser].subjects.forEach(s => {
+            list.innerHTML += `
+                <div class="subject-card" style="border-right-color: #e74c3c">
+                    <i class="fas fa-hourglass-half"></i> <strong>${s.name}</strong>
+                    <p>متبقي على موعد الاختبار: <b style="color:#e74c3c">${s.daysLeft} يوم</b></p>
+                </div>`;
+        });
+    }
+</script>
+
+</body>
+</html>
